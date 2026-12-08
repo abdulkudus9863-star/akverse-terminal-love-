@@ -18,6 +18,8 @@ function formatTime(seconds: number) {
 
 export default function App() {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const dragDepthRef = useRef(0);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [mode, setMode] = useState<'demo' | 'audio'>('demo');
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -85,9 +87,7 @@ export default function App() {
     setElapsed(0);
   }
 
-  function chooseAudio(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  function chooseAudioFile(file?: File) {
     if (!file) return;
     if (file.type && !file.type.startsWith('audio/')) {
       setAudioError('That file does not appear to be an audio file. Choose an audio file and try again.');
@@ -103,6 +103,45 @@ export default function App() {
     setAudioUrl(URL.createObjectURL(file));
     setMode('audio');
     setPlaying(false);
+  }
+
+  function handleAudioInput(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    chooseAudioFile(file);
+  }
+
+  function handleDragEnter(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current += 1;
+    if (event.dataTransfer.types.includes('Files')) setIsDraggingFile(true);
+  }
+
+  function handleDragLeave(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setIsDraggingFile(false);
+  }
+
+  function handleDragOver(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer.types.includes('Files')) event.dataTransfer.dropEffect = 'copy';
+  }
+
+  function handleDrop(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current = 0;
+    setIsDraggingFile(false);
+    const file = event.dataTransfer.files?.[0];
+    if (event.dataTransfer.files.length > 1) {
+      setAudioError('Please drop one audio file at a time.');
+      return;
+    }
+    chooseAudioFile(file);
   }
 
   async function toggleAudio() {
@@ -228,9 +267,22 @@ export default function App() {
           </div>
         )}
 
-        <div className="controls file-controls">
-          <label className="upload"><Upload size={15} /> {audioUrl ? 'Change song' : 'Add your song'}<input type="file" accept="audio/*" onChange={chooseAudio} /></label>
-          <div className="audio-row"><Music2 size={15} /><span>{audioName}</span></div>
+        <div
+          className={`audio-dropzone${isDraggingFile ? ' is-dragging' : ''}${audioUrl ? ' has-audio' : ''}`}
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+        >
+          <div className="dropzone-main">
+            <span className="dropzone-icon"><Upload size={18} /></span>
+            <div className="dropzone-copy">
+              <strong>{isDraggingFile ? 'Drop your song here' : audioUrl ? 'Song ready to play' : 'Drop an audio file here'}</strong>
+              <span>{audioUrl ? audioName : 'Drag and drop, or choose a file from your device'}</span>
+            </div>
+            <label className="upload">{audioUrl ? 'Change song' : 'Browse files'}<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" onChange={handleAudioInput} /></label>
+          </div>
+          <p className="dropzone-hint">AUDIO FILES · MP3, WAV, M4A, OGG AND OTHER BROWSER-SUPPORTED FORMATS</p>
         </div>
         {audioError && <p className="audio-error" role="alert">{audioError}</p>}
         {mode === 'audio' && <p className="timestamp-note">Sample lyric timestamps are built into this preview. Custom lyrics and timestamp editing are planned for Phase 4.</p>}
