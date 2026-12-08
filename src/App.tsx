@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Heart, Music2, Pause, Play, RotateCcw, SkipBack, Terminal, Upload } from 'lucide-react';
+import { Heart, Pause, Play, RotateCcw, SkipBack, Terminal, Upload } from 'lucide-react';
 
 type LyricLine = { text: string; color: string; delay: number };
 
