@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Heart, Pause, Play, RotateCcw, SkipBack, Terminal, Upload } from 'lucide-react';
+import CodeStudio from './CodeStudio';
 
 type LyricLine = { text: string; color: string; delay: number };
 type TimedLyric = { id: string; text: string; time: number; color: string };
@@ -553,6 +554,7 @@ export default function App() {
         />
       </section>
 
+      <CodeStudio />
       <footer className="footer"><span><Heart size={13} /> Made with feeling by AKVERSE</span><span>v0.3.0 · AUDIO ENGINE</span></footer>
     </main>
   );
