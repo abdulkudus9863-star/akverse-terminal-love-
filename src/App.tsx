@@ -35,6 +35,9 @@ export default function App() {
   const [startedAt, setStartedAt] = useState(0);
   const [typingSpeed, setTypingSpeed] = useState(55);
   const [audioUrl, setAudioUrl] = useState('');
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const transcriptionAbortRef = useRef<AbortController | null>(null);
   const [audioName, setAudioName] = useState('No audio selected');
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioTime, setAudioTime] = useState(0);
@@ -118,6 +121,10 @@ export default function App() {
 
   function chooseAudioFile(file?: File) {
     if (!file) return;
+    transcriptionAbortRef.current?.abort();
+    transcriptionAbortRef.current = null;
+    setIsTranscribing(false);
+    setAudioFile(file);
     if (file.type && !file.type.startsWith('audio/')) {
       setAudioError('That file does not appear to be an audio file. Choose an audio file and try again.');
       return;
@@ -253,6 +260,73 @@ export default function App() {
     anchor.click();
     URL.revokeObjectURL(url);
     setLyricsMessage('LRC lyrics exported.');
+  }
+
+  async function transcribeAudio() {
+    if (!audioFile) {
+      setLyricsMessage('Choose a song before starting automatic transcription.');
+      return;
+    }
+    if (audioFile.size > 2_800_000) {
+      setLyricsMessage('This version supports audio files up to 2.8 MB for automatic transcription. Your song can still play normally.');
+      return;
+    }
+    if (customLyrics.length && !window.confirm('Replace the current lyric lines with the automatic transcript? You can export your current lyrics first.')) return;
+
+    const controller = new AbortController();
+    transcriptionAbortRef.current?.abort();
+    transcriptionAbortRef.current = controller;
+    setIsTranscribing(true);
+    setLyricsMessage('Preparing audio for automatic recognition…');
+    try {
+      const bytes = new Uint8Array(await audioFile.arrayBuffer());
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+      }
+      const audioBase64 = btoa(binary);
+      setLyricsMessage('Recognising vocals and generating timestamps…');
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          audioBase64,
+          mimeType: audioFile.type || 'audio/mpeg',
+          fileName: audioFile.name,
+        }),
+        signal: controller.signal,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Automatic transcription failed. Please try again.');
+      const segments = Array.isArray(result.segments) ? result.segments : [];
+      const parsed: TimedLyric[] = segments
+        .filter((segment: { text?: unknown; startSecond?: unknown }) => typeof segment.text === 'string' && segment.text.trim() && Number.isFinite(Number(segment.startSecond)))
+        .map((segment: { text: string; startSecond: number }, index: number) => ({
+          id: 'auto-' + Date.now() + '-' + index,
+          text: segment.text.trim(),
+          time: Math.max(0, Number(segment.startSecond)),
+          color: lyricColors[index % lyricColors.length],
+        }))
+        .sort((a: TimedLyric, b: TimedLyric) => a.time - b.time);
+      if (!parsed.length) {
+        if (typeof result.text === 'string' && result.text.trim()) setLyricsDraft(result.text.trim());
+        setLyricsMessage('Transcript received, but timestamped segments were unavailable. The recognised text is in the draft box; add line timings before playback.');
+        return;
+      }
+      setCustomLyrics(parsed);
+      setLyricsDraft('');
+      const language = typeof result.language === 'string' ? ' · language: ' + result.language.toUpperCase() : '';
+      setLyricsMessage('Recognised ' + parsed.length + ' timestamped segments' + language + '. Review the words and timings before exporting.');
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setLyricsMessage(error instanceof Error ? error.message : 'Automatic transcription failed. Please try again.');
+    } finally {
+      if (transcriptionAbortRef.current === controller) {
+        transcriptionAbortRef.current = null;
+        setIsTranscribing(false);
+      }
+    }
   }
 
   async function toggleAudio() {
@@ -415,9 +489,11 @@ export default function App() {
                 <textarea id="lyrics-draft" className="lyrics-draft" value={lyricsDraft} onChange={(event) => setLyricsDraft(event.target.value)} placeholder={'Paste your song lyrics here...\nPut each lyric line on a new row.'} rows={4} />
                 <div className="lyrics-toolbar">
                   <button className="studio-action primary-action" onClick={createLyricsFromDraft}>Create lyric lines</button>
+                  <button className="studio-action" onClick={transcribeAudio} disabled={!audioFile || isTranscribing}>{isTranscribing ? 'Recognising…' : 'Transcribe song with AI'}</button>
                   <label className="studio-action">Import .LRC<input type="file" accept=".lrc,text/plain" onChange={importLrc} /></label>
                   <button className="studio-action" onClick={exportLrc}>Export .LRC</button>
                 </div>
+                <p className="transcription-note">AI transcription sends this audio file securely to the transcription service. Sung words may need correction. Maximum file size: 2.8 MB.</p>
                 <div className="lyrics-list-head"><span>LYRIC LINE</span><span>TIME (SEC)</span><span>ACTION</span></div>
                 <div className="lyrics-list">
                   {customLyrics.map((line, index) => (
