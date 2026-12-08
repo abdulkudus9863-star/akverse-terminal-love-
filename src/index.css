@@ -61,3 +61,5 @@ h1 em{font-family:'Playfair Display',serif;font-weight:500;color:#9de3b1;letter-
 .speed-control output{min-width:82px;text-align:right;color:#a9b9ad;font:10px 'DM Mono',monospace}
 .inline-cursor{display:inline-block;width:6px;height:14px;margin-left:2px;background:#a1e6b3;vertical-align:-2px;animation:blink .8s steps(2,start) infinite}
 @media(max-width:420px){.speed-control{gap:8px}.speed-control label{font-size:8px}.speed-control output{min-width:72px;font-size:9px}}
+
+.speed-hint{color:#617568;font:8px 'DM Mono',monospace;letter-spacing:.06em;white-space:nowrap}
