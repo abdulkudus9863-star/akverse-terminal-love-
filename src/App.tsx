@@ -109,7 +109,9 @@ export default function App() {
         </div>
         <div className="speed-control">
           <label htmlFor="typing-speed">TYPE SPEED</label>
-          <input id="typing-speed" type="range" min="20" max="120" step="5" value={typingSpeed} onChange={(event) => setTypingSpeed(Number(event.target.value))} />
+          <span className="speed-hint">SLOWER</span>
+          <input id="typing-speed" type="range" min="20" max="120" step="5" value={140 - typingSpeed} onChange={(event) => setTypingSpeed(140 - Number(event.target.value))} aria-label="Typing speed, move right for faster typing" />
+          <span className="speed-hint">FASTER</span>
           <output>{typingSpeed} ms / char</output>
         </div>
         <div className="audio-row"><Music2 size={15} /><span>{audioName}</span><span className="audio-note">Audio engine — Phase 3</span></div>
