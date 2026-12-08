@@ -21,7 +21,7 @@ npm run build
 ## Current features
 - Responsive terminal-inspired lyric preview
 - Character-by-character typewriter demo with adjustable speed
-- Local audio file selection using the browser's file picker
+- Local audio file selection using drag-and-drop or the browser's file picker
 - Play, pause, restart, and seek controls for selected audio
 - Lyric reveal synchronized to the audio element's current playback time
 - Audio files remain on the user's device; no upload or account is required
