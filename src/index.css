@@ -228,3 +228,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
  .code-studio-status span:last-child{display:none}
  .code-studio-note{font-size:8px}
 }
+
+
+/* Code Studio is now the entire application view. */
+.code-studio-only{width:min(1480px,calc(100% - 40px));min-height:100vh;margin:0 auto;padding:28px 0 32px}
+.code-studio-only .code-studio-section{margin-top:0;padding-top:0;border-top:0}
+@media(max-width:600px){.code-studio-only{width:calc(100% - 24px);padding:16px 0 24px}}
