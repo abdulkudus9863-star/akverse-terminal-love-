@@ -28,7 +28,8 @@ npm run build
 - LRC lyric import and export
 - Browser-local lyric saving per selected audio file identity
 - Lyric reveal synchronized to the audio element's actual playback time
-- Audio files remain on the user's device; no upload or account is required
+- Manual playback keeps audio local to the browser; optional AI transcription securely sends the selected audio to the Vercel AI Gateway transcription service
+- Automatic timestamped transcription using Microsoft MAI-Transcribe 2.5 through Vercel AI Gateway
 
 ## Roadmap
 1. Foundation and responsive terminal interface — complete
@@ -38,4 +39,4 @@ npm run build
 5. Accessibility, mobile polish, and release checks
 
 ## Audio and lyric notes
-The app does not automatically transcribe or identify song lyrics from an audio upload. Add the correct lyrics in Lyrics Studio, set each line's timestamp, or import an LRC file. Audio playback uses the browser's native HTML5 Audio API and supports formats available in the user's browser. Selected audio files are represented by temporary local object URLs and are not sent to a server. Lyrics are saved in browser storage, associated with the selected file's name, size, and last-modified time.
+The app offers optional automatic transcription from Lyrics Studio. The selected audio is sent to a same-origin Vercel serverless function, which calls Microsoft MAI-Transcribe 2.5 through Vercel AI Gateway; the app receives transcript text and timestamped segments. The model is speech-to-text, not a dedicated singing/lyrics recogniser, so users should review and correct sung words and timings. Automatic transcription currently accepts files up to 2.8 MB. Manual playback uses the browser's HTML5 Audio API. Lyrics remain saved in browser storage per selected file identity.
