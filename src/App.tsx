@@ -7,14 +7,13 @@ const demoLines = [
   { text: 'Tu lage mujhe pehli baarish ki dua.', color: 'cream', delay: 6.2 },
 ];
 
-const PREVIEW_END = demoLines[demoLines.length - 1].delay + Array.from(demoLines[demoLines.length - 1].text).length * 0.055 + 1.1;
-
 export default function App() {
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [startedAt, setStartedAt] = useState(0);
   const [typingSpeed, setTypingSpeed] = useState(55);
   const [audioName, setAudioName] = useState('No audio selected');
+  const previewEnd = demoLines[demoLines.length - 1].delay + Array.from(demoLines[demoLines.length - 1].text).length * typingSpeed / 1000 + 1.1;
 
   // One animation frame loop drives every line from the same monotonic clock.
   useEffect(() => {
@@ -25,8 +24,8 @@ export default function App() {
       const nextElapsed = Math.max(0, (now - startedAt) / 1000);
       setElapsed(nextElapsed);
 
-      if (nextElapsed >= PREVIEW_END) {
-        setElapsed(PREVIEW_END);
+      if (nextElapsed >= previewEnd) {
+        setElapsed(previewEnd);
         setPlaying(false);
         return;
       }
@@ -35,7 +34,7 @@ export default function App() {
 
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [playing, startedAt]);
+  }, [playing, startedAt, previewEnd]);
 
   function startDemo() {
     setElapsed(0);
@@ -61,7 +60,7 @@ export default function App() {
   });
 
   const visibleCount = typedLines.filter((line) => line.visibleText.length > 0).length;
-  const finished = !playing && elapsed >= PREVIEW_END;
+  const finished = !playing && elapsed >= previewEnd;
 
   return (
     <main className="shell">
