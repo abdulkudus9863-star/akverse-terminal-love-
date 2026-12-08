@@ -44,7 +44,8 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const audio = Buffer.from(audioBase64, 'base64');
+    const binaryAudio = atob(audioBase64);
+    const audio = Uint8Array.from(binaryAudio, (character) => character.charCodeAt(0));
     if (!audio.length || audio.length > MAX_AUDIO_BYTES) {
       return res.status(413).json({ error: 'Audio file is empty or exceeds the 2.8 MB limit.' });
     }
