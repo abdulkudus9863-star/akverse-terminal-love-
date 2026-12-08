@@ -72,6 +72,8 @@ export default function App() {
   }, [playing, startedAt, previewEnd]);
 
   function startDemo() {
+    audioRef.current?.pause();
+    setAudioPlaying(false);
     setMode('demo');
     setElapsed(0);
     setStartedAt(performance.now());
@@ -200,8 +202,8 @@ export default function App() {
         </div>
 
         <div className="mode-switch" role="group" aria-label="Preview mode">
-          <button className={mode === 'demo' ? 'mode-active' : ''} onClick={() => setMode('demo')}>Typewriter demo</button>
-          <button className={mode === 'audio' ? 'mode-active' : ''} onClick={() => setMode('audio')}>Audio sync</button>
+          <button className={mode === 'demo' ? 'mode-active' : ''} onClick={() => { audioRef.current?.pause(); setAudioPlaying(false); setMode('demo'); }}>Typewriter demo</button>
+          <button className={mode === 'audio' ? 'mode-active' : ''} onClick={() => { setPlaying(false); setMode('audio'); }}>Audio sync</button>
         </div>
 
         {mode === 'demo' ? (
