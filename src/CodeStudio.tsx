@@ -72,8 +72,8 @@ function StudioWorkspace() {
     }
     const extension = path.split('.').pop()?.toLowerCase();
     const starter = extension === 'tsx' || extension === 'jsx'
-      ? 'export default function NewComponent() {\\n  return <div>New component</div>;\\n}\\n'
-      : extension === 'json' ? '{\\n  \\n}\\n' : '// Start writing here\\n';
+      ? 'export default function NewComponent() {\n  return <div>New component</div>;\n}\n'
+      : extension === 'json' ? '{\n  \n}\n' : '// Start writing here\n';
     updateFile(path, starter);
     openFile(path);
     setMessage('Created ' + path + '.');
@@ -191,7 +191,7 @@ export default function CodeStudio() {
         files={files}
         theme="dark"
         customSetup={{ dependencies: { 'lucide-react': '^0.468.0', tailwindcss: '^3.4.17', postcss: '^8.5.1', autoprefixer: '^10.4.20' } }}
-        options={{ activeFile: '/src/App.tsx', visibleFiles: ['/src/App.tsx', '/src/index.css', '/src/index.tsx', '/package.json'], autorun: true, recompileMode: 'delayed', recompileDelay: 700 }}
+        options={{ activeFile: '/src/App.tsx', autorun: true, recompileMode: 'delayed', recompileDelay: 700 }}
       >
         <StudioWorkspace />
       </SandpackProvider>
