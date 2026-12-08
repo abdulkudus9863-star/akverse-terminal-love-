@@ -97,3 +97,47 @@ audio{display:none}
 .audio-dropzone .upload{flex:0 0 auto;height:36px;padding:0 12px;font-size:10px}
 .audio-dropzone .upload input{display:none}
 @media(max-width:480px){.audio-dropzone{padding:12px}.dropzone-main{flex-wrap:wrap}.dropzone-copy{flex-basis:calc(100% - 54px)}.audio-dropzone .upload{margin-left:50px}.dropzone-hint{margin-left:0;font-size:7px}}
+
+
+/* Lyrics Studio — timestamped, track-specific lyric editing */
+.lyrics-studio{margin-top:18px;padding:17px;border:1px solid #26372c;border-radius:9px;background:#0b110d}
+.lyrics-studio-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px}
+.studio-kicker{color:#80b990;font:8px 'DM Mono',monospace;letter-spacing:.13em}
+.lyrics-studio-head h2{margin:7px 0 5px;color:#e4eee6;font-size:19px;letter-spacing:-.03em}
+.lyrics-studio-head p{margin:0;color:#849489;font-size:11px;line-height:1.6}
+.editor-toggle{flex:0 0 auto;border:1px solid #2b3c30;border-radius:6px;background:#101a13;color:#a9c8b0;padding:8px 10px;font:9px 'DM Mono',monospace;cursor:pointer}
+.lyrics-draft-label{display:block;margin:0 0 8px;color:#819a87;font:8px 'DM Mono',monospace;letter-spacing:.1em}
+.lyrics-draft{display:block;width:100%;resize:vertical;min-height:92px;border:1px solid #2b3b30;border-radius:6px;background:#080d0a;color:#dce9df;padding:11px;font:11px/1.7 'DM Mono',monospace;outline:none}
+.lyrics-draft:focus,.lyrics-row input:focus{border-color:#6da77c;box-shadow:0 0 0 2px #7ce2a018}
+.lyrics-draft::placeholder,.lyrics-row input::placeholder{color:#536459}
+.lyrics-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.studio-action{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 10px;border:1px solid #2b3c30;border-radius:6px;background:#101812;color:#a9b9ad;font:9px 'DM Mono',monospace;cursor:pointer}
+.studio-action:hover,.editor-toggle:hover{border-color:#6ca67c;color:#c9f0d2}
+.studio-action.primary-action{background:#a1e6b3;border-color:#a1e6b3;color:#102016;font-weight:700}
+.studio-action input{display:none}
+.lyrics-list-head,.lyrics-row{display:grid;grid-template-columns:minmax(0,1fr) 94px 72px;gap:9px;align-items:center}
+.lyrics-list-head{margin-top:19px;padding:0 4px 8px;color:#65796b;font:8px 'DM Mono',monospace;letter-spacing:.08em}
+.lyrics-list{display:flex;flex-direction:column;gap:7px}
+.lyrics-row{padding:7px;border:1px solid #1e2c23;border-radius:6px;background:#0d1510}
+.lyrics-row-text{display:flex;align-items:center;gap:8px;min-width:0}
+.lyrics-index{flex:0 0 20px;color:#62796a;font:8px 'DM Mono',monospace}
+.lyrics-row input{width:100%;min-width:0;height:32px;border:1px solid #26362b;border-radius:4px;background:#080d0a;color:#dce9df;padding:0 7px;font:10px 'DM Mono',monospace;outline:none}
+.lyrics-row .lyric-time-input{text-align:right;font-variant-numeric:tabular-nums}
+.lyrics-row-actions{display:flex;gap:5px}
+.lyrics-row-actions button{height:30px;min-width:30px;border:1px solid #2b3c30;border-radius:4px;background:#111a14;color:#9fbea7;font:9px 'DM Mono',monospace;cursor:pointer}
+.lyrics-row-actions button:last-child{min-width:25px;color:#c58f98}
+.lyrics-row-actions button:hover{border-color:#75ae84}
+.lyrics-empty,.lyrics-collapsed{color:#718276;font:10px 'DM Mono',monospace;line-height:1.7}
+.add-lyric-button{width:100%;margin-top:9px;padding:9px;border:1px dashed #35513e;border-radius:6px;background:transparent;color:#a4d9b1;font:9px 'DM Mono',monospace;cursor:pointer}
+.add-lyric-button:hover{border-color:#8fd7a2;background:#102017}
+.lyrics-message{margin:10px 0 0;color:#91cba0;font:9px 'DM Mono',monospace;line-height:1.6}
+@media(max-width:480px){
+  .lyrics-studio{padding:12px}
+  .lyrics-studio-head{gap:8px}
+  .lyrics-studio-head h2{font-size:17px}
+  .lyrics-list-head,.lyrics-row{grid-template-columns:minmax(0,1fr) 76px 64px;gap:5px}
+  .lyrics-row{padding:5px}
+  .lyrics-row input{font-size:9px;padding:0 5px}
+  .lyrics-row-actions{gap:3px}
+  .lyrics-row-actions button{min-width:27px}
+}
