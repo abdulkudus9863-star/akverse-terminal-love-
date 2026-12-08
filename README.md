@@ -25,6 +25,7 @@ npm run build
 - Play, pause, restart, and seek controls for selected audio
 - Lyrics Studio for pasting and editing custom lyric lines
 - Per-line timestamps in seconds, with a Set action to capture the current playback time
+- AI-powered lyric transcription with timestamped segments via Vercel AI Gateway
 - LRC lyric import and export
 - Browser-local lyric saving per selected audio file identity
 - Lyric reveal synchronized to the audio element's actual playback time
@@ -35,8 +36,9 @@ npm run build
 1. Foundation and responsive terminal interface — complete
 2. Typewriter animation engine — complete
 3. Local audio playback and timeline synchronization — complete
-4. Custom lyrics, timestamps, and LRC import/export — implemented; user testing in progress
-5. Accessibility, mobile polish, and release checks
+4. Custom lyrics, timestamps, and LRC import/export — implemented
+5. AI transcription endpoint and Lyrics Studio integration — implemented; provider/audio testing in progress
+6. Accessibility, mobile polish, and release checks
 
 ## Audio and lyric notes
 The app offers optional automatic transcription from Lyrics Studio. The selected audio is sent to a same-origin Vercel serverless function, which calls Microsoft MAI-Transcribe 2.5 through Vercel AI Gateway; the app receives transcript text and timestamped segments. The model is speech-to-text, not a dedicated singing/lyrics recogniser, so users should review and correct sung words and timings. Automatic transcription currently accepts files up to 2.8 MB. Manual playback uses the browser's HTML5 Audio API. Lyrics remain saved in browser storage per selected file identity.
