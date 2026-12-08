@@ -39,6 +39,20 @@ export default function App() {
     };
   }, [audioUrl]);
 
+  // While audio plays, sample its real currentTime each animation frame for smooth lyric reveal.
+  useEffect(() => {
+    if (!audioPlaying) return;
+    let frame = 0;
+    const syncFrame = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      setAudioTime(audio.currentTime);
+      if (!audio.paused && !audio.ended) frame = window.requestAnimationFrame(syncFrame);
+    };
+    frame = window.requestAnimationFrame(syncFrame);
+    return () => window.cancelAnimationFrame(frame);
+  }, [audioPlaying]);
+
   // The standalone demo keeps its own monotonic-clock animation.
   useEffect(() => {
     if (!playing) return;
