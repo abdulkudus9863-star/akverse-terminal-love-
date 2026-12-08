@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Heart, Pause, Play, RotateCcw, SkipBack, Terminal, Upload } from 'lucide-react';
 
 type LyricLine = { text: string; color: string; delay: number };
+type TimedLyric = { id: string; text: string; time: number; color: string };
+const LYRIC_STORAGE_KEY = 'akverse-terminal-love-lyrics-v1';
+const lyricColors = ['mint', 'rose', 'cream'];
+function readSavedLyrics(trackKey: string): TimedLyric[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LYRIC_STORAGE_KEY) || '{}') as Record<string, TimedLyric[]>;
+    return Array.isArray(saved[trackKey]) ? saved[trackKey] : [];
+  } catch { return []; }
+}
 
 const demoLines: LyricLine[] = [
   { text: 'Kabhi jo baadal barse…', color: 'mint', delay: 0 },
@@ -32,6 +41,14 @@ export default function App() {
   const [audioDuration, setAudioDuration] = useState(0);
   const [audioLoading, setAudioLoading] = useState(false);
   const [audioError, setAudioError] = useState('');
+  const [audioTrackKey, setAudioTrackKey] = useState(() => localStorage.getItem('akverse-terminal-love-current-track') || '');
+  const [customLyrics, setCustomLyrics] = useState<TimedLyric[]>(() => {
+    const key = localStorage.getItem('akverse-terminal-love-current-track') || '';
+    return key ? readSavedLyrics(key) : [];
+  });
+  const [lyricsDraft, setLyricsDraft] = useState('');
+  const [lyricsMessage, setLyricsMessage] = useState('');
+  const [showLyricsEditor, setShowLyricsEditor] = useState(true);
   const previewEnd = demoLines[demoLines.length - 1].delay + Array.from(demoLines[demoLines.length - 1].text).length * typingSpeed / 1000 + 1.1;
 
   // Release the previous local object URL when a new file replaces it or the app unmounts.
@@ -54,6 +71,18 @@ export default function App() {
     frame = window.requestAnimationFrame(syncFrame);
     return () => window.cancelAnimationFrame(frame);
   }, [audioPlaying]);
+
+  useEffect(() => {
+    if (!audioTrackKey) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(LYRIC_STORAGE_KEY) || '{}') as Record<string, TimedLyric[]>;
+      saved[audioTrackKey] = customLyrics;
+      localStorage.setItem(LYRIC_STORAGE_KEY, JSON.stringify(saved));
+      localStorage.setItem('akverse-terminal-love-current-track', audioTrackKey);
+    } catch {
+      setLyricsMessage('Could not save lyrics in this browser. Export an LRC backup instead.');
+    }
+  }, [customLyrics, audioTrackKey]);
 
   // The standalone demo keeps its own monotonic-clock animation.
   useEffect(() => {
@@ -100,6 +129,10 @@ export default function App() {
     setAudioError('');
     setAudioLoading(true);
     setAudioName(file.name);
+    const trackKey = [file.name, file.size, file.lastModified].join(':');
+    setAudioTrackKey(trackKey);
+    setCustomLyrics(readSavedLyrics(trackKey));
+    setLyricsMessage('');
     setAudioUrl(URL.createObjectURL(file));
     setMode('audio');
     setPlaying(false);
@@ -144,6 +177,84 @@ export default function App() {
     chooseAudioFile(file);
   }
 
+  function createLyricsFromDraft() {
+    const lines = lyricsDraft.split(/\r?\n/).map((text) => text.trim()).filter(Boolean);
+    if (!lines.length) {
+      setLyricsMessage('Paste or type at least one lyric line first.');
+      return;
+    }
+    setCustomLyrics(lines.map((text, index) => ({
+      id: 'lyric-' + Date.now() + '-' + index + '-' + Math.random().toString(36).slice(2, 7),
+      text,
+      time: index * 3,
+      color: lyricColors[index % lyricColors.length],
+    })));
+    setLyricsMessage(lines.length + ' lyric lines added. Adjust their timestamps to match your song.');
+    setLyricsDraft('');
+  }
+
+  function updateLyric(id: string, changes: Partial<TimedLyric>) {
+    setCustomLyrics((current) => current.map((line) => line.id === id ? { ...line, ...changes } : line));
+  }
+
+  function addLyricLine() {
+    const lastTime = customLyrics.reduce((max, line) => Math.max(max, line.time), 0);
+    setCustomLyrics((current) => [...current, {
+      id: 'lyric-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      text: '',
+      time: current.length ? lastTime + 3 : 0,
+      color: lyricColors[current.length % lyricColors.length],
+    }]);
+  }
+
+  function importLrc(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed: TimedLyric[] = [];
+      String(reader.result || '').split(/\r?\n/).forEach((row, index) => {
+        const match = row.match(/^\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\](.*)$/);
+        if (!match || !match[3].trim()) return;
+        const time = Number(match[1]) * 60 + Number(match[2]);
+        parsed.push({
+          id: 'lrc-' + Date.now() + '-' + index,
+          text: match[3].trim(),
+          time,
+          color: lyricColors[parsed.length % lyricColors.length],
+        });
+      });
+      if (!parsed.length) {
+        setLyricsMessage('No timestamped lyric lines found. Check that the file uses standard LRC format.');
+        return;
+      }
+      setCustomLyrics(parsed.sort((a, b) => a.time - b.time));
+      setLyricsMessage('Imported ' + parsed.length + ' timestamped lines.');
+    };
+    reader.onerror = () => setLyricsMessage('Could not read that LRC file.');
+    reader.readAsText(file);
+  }
+
+  function exportLrc() {
+    if (!customLyrics.length) {
+      setLyricsMessage('Add lyrics before exporting an LRC file.');
+      return;
+    }
+    const content = [...customLyrics].sort((a, b) => a.time - b.time).map((line) => {
+      const minutes = Math.floor(line.time / 60);
+      const seconds = (line.time % 60).toFixed(2).padStart(5, '0');
+      return '[' + String(minutes).padStart(2, '0') + ':' + seconds + ']' + line.text;
+    }).join('\n');
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = (audioName.replace(/\.[^.]+$/, '') || 'lyrics') + '.lrc';
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setLyricsMessage('LRC lyrics exported.');
+  }
+
   async function toggleAudio() {
     const audio = audioRef.current;
     if (!audio || !audioUrl) {
@@ -184,13 +295,15 @@ export default function App() {
     return { ...line, visibleText: characters.slice(0, count).join(''), complete: count >= characters.length };
   });
 
-  // Audio lyrics are derived from audio.currentTime, so pause and seeking never drift.
-  const audioTypedLines = demoLines.map((line) => {
-    const characters = Array.from(line.text);
-    const lineElapsed = Math.max(0, audioTime - line.delay);
-    const count = Math.min(characters.length, Math.floor((lineElapsed * 1000) / typingSpeed) + (lineElapsed > 0 ? 1 : 0));
-    return { ...line, visibleText: characters.slice(0, count).join(''), complete: count >= characters.length };
-  });
+  // Custom lyrics are driven by the real audio clock. Seeking recalculates visible lines immediately.
+  const audioTypedLines = customLyrics
+    .filter((line) => audioTime >= line.time)
+    .map((line) => {
+      const characters = Array.from(line.text);
+      const lineElapsed = Math.max(0, audioTime - line.time);
+      const count = Math.min(characters.length, Math.floor((lineElapsed * 1000) / typingSpeed) + (lineElapsed > 0 ? 1 : 0));
+      return { ...line, visibleText: characters.slice(0, count).join(''), complete: count >= characters.length };
+    });
 
   const displayLines = mode === 'demo' ? typedLines : audioTypedLines;
   const visibleCount = displayLines.filter((line) => line.visibleText.length > 0).length;
@@ -233,7 +346,8 @@ export default function App() {
             {mode === 'demo' && playing && <span className="cursor" />}
             {mode === 'demo' && !playing && elapsed === 0 && <p className="waiting">Waiting for your first line<span className="blink">_</span></p>}
             {mode === 'audio' && !audioUrl && <p className="waiting">Choose a local audio file to begin<span className="blink">_</span></p>}
-            {mode === 'audio' && audioUrl && audioTime === 0 && !audioPlaying && <p className="waiting">Audio loaded — press play when ready<span className="blink">_</span></p>}
+            {mode === 'audio' && audioUrl && customLyrics.length === 0 && <p className="waiting">Add your song lyrics in Lyrics Studio below<span className="blink">_</span></p>}
+            {mode === 'audio' && audioUrl && customLyrics.length > 0 && audioTime === 0 && !audioPlaying && <p className="waiting">Lyrics ready — press play when ready<span className="blink">_</span></p>}
             {finished && <p className="complete">✓ end of preview — still thinking of you.</p>}
             {audioFinished && <p className="complete">✓ playback complete — thanks for listening.</p>}
           </div>
@@ -285,7 +399,49 @@ export default function App() {
           <p className="dropzone-hint">AUDIO FILES · MP3, WAV, M4A, OGG AND OTHER BROWSER-SUPPORTED FORMATS</p>
         </div>
         {audioError && <p className="audio-error" role="alert">{audioError}</p>}
-        {mode === 'audio' && <p className="timestamp-note">Sample lyric timestamps are built into this preview. Custom lyrics and timestamp editing are planned for Phase 4.</p>}
+        {mode === 'audio' && (
+          <section className="lyrics-studio" aria-label="Lyrics Studio">
+            <div className="lyrics-studio-head">
+              <div>
+                <span className="studio-kicker">AUDIO-LINKED LYRICS</span>
+                <h2>Lyrics Studio</h2>
+                <p>Paste your lyrics, then set each line to the correct moment in your song.</p>
+              </div>
+              <button className="editor-toggle" onClick={() => setShowLyricsEditor((value) => !value)}>{showLyricsEditor ? 'Collapse' : 'Open editor'}</button>
+            </div>
+            {showLyricsEditor && (
+              <>
+                <label className="lyrics-draft-label" htmlFor="lyrics-draft">PASTE LYRICS · ONE LINE PER ROW</label>
+                <textarea id="lyrics-draft" className="lyrics-draft" value={lyricsDraft} onChange={(event) => setLyricsDraft(event.target.value)} placeholder={'Paste your song lyrics here...\nPut each lyric line on a new row.'} rows={4} />
+                <div className="lyrics-toolbar">
+                  <button className="studio-action primary-action" onClick={createLyricsFromDraft}>Create lyric lines</button>
+                  <label className="studio-action">Import .LRC<input type="file" accept=".lrc,text/plain" onChange={importLrc} /></label>
+                  <button className="studio-action" onClick={exportLrc}>Export .LRC</button>
+                </div>
+                <div className="lyrics-list-head"><span>LYRIC LINE</span><span>TIME (SEC)</span><span>ACTION</span></div>
+                <div className="lyrics-list">
+                  {customLyrics.map((line, index) => (
+                    <div className="lyrics-row" key={line.id}>
+                      <div className="lyrics-row-text">
+                        <span className="lyrics-index">{String(index + 1).padStart(2, '0')}</span>
+                        <input aria-label={'Lyric line ' + (index + 1)} value={line.text} onChange={(event) => updateLyric(line.id, { text: event.target.value })} placeholder="Enter lyric line" />
+                      </div>
+                      <input className="lyric-time-input" aria-label={'Timestamp for line ' + (index + 1) + ' in seconds'} type="number" min="0" step="0.01" value={line.time} onChange={(event) => updateLyric(line.id, { time: Math.max(0, Number(event.target.value) || 0) })} />
+                      <div className="lyrics-row-actions">
+                        <button title="Set to current song time" aria-label={'Set timestamp for line ' + (index + 1) + ' to current song time'} onClick={() => updateLyric(line.id, { time: Number(audioRef.current?.currentTime || 0) })}>Set</button>
+                        <button title="Delete lyric line" aria-label={'Delete lyric line ' + (index + 1)} onClick={() => setCustomLyrics((current) => current.filter((item) => item.id !== line.id))}>×</button>
+                      </div>
+                    </div>
+                  ))}
+                  {customLyrics.length === 0 && <p className="lyrics-empty">No custom lyrics yet. Paste lyrics above or import an LRC file.</p>}
+                </div>
+                <button className="add-lyric-button" onClick={addLyricLine}>+ Add lyric line</button>
+                {lyricsMessage && <p className="lyrics-message" role="status">{lyricsMessage}</p>}
+              </>
+            )}
+            {!showLyricsEditor && <p className="lyrics-collapsed">{customLyrics.length} lyric lines saved for this audio file.</p>}
+          </section>
+        )}
 
         <div className="speed-control">
           <label htmlFor="typing-speed">TYPE SPEED</label>
