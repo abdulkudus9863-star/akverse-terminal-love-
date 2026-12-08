@@ -27,7 +27,8 @@ function loadWorkspace(): Record<string, WorkspaceFile> {
 }
 
 function StudioWorkspace() {
-  const { sandpack, updateFile, openFile, deleteFile, dispatch } = useSandpack();
+  const { sandpack, dispatch } = useSandpack();
+  const { updateFile, openFile, deleteFile } = sandpack;
   const [panel, setPanel] = useState<'preview' | 'console'>('preview');
   const [mobileView, setMobileView] = useState<'editor' | 'preview' | 'console'>('editor');
   const [explorerOpen, setExplorerOpen] = useState(true);
